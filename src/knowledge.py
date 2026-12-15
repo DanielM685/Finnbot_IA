@@ -13,8 +13,12 @@ if str(_THIS_DIR) not in sys.path:
 
 from data_access.repository_factory import get_repositories, Repositories  # noqa: E402
 
+# Rutas ancladas al proyecto, no al directorio desde el que se ejecuta.
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+EMPLOYEE_GUIDE_PATH = DATA_DIR / "employee_guide.json"
+
 _current: Repositories | None = None
-_active_data_dir: Path | None = None
+_active_data_dir: Path = DATA_DIR
 _active_backend: str | None = None
 
 
@@ -49,14 +53,6 @@ def set_backend(backend: str) -> None:
 
 def get_backend() -> str:
     return _get_repos().backend
-
-
-# ─── Compatibilidad con código antiguo ──────────────────────────
-def __getattr__(name):
-    if name == "_PRODUCTS_PATH":
-        repo = _get_repos()
-        return repo.data_dir / "products.json"
-    raise AttributeError(name)
 
 
 # ─── API pública ────────────────────────────────────────────────

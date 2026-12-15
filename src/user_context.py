@@ -4,10 +4,12 @@ Mantiene la API pública histórica (``load_context``, ``save_context``,
 ``update_usuario``, ``add_producto``, ``update_resumen_financiero``,
 ``get_context_for_prompt``, ``clear_context``) y delega en el
 repositorio (JSON o SQLite) seleccionado por la factory.
+El usuario se elige con ``set_user(...)``.
 """
 
 import copy
 import sys
+from contextvars import ContextVar
 from pathlib import Path
 
 if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
@@ -19,26 +21,36 @@ if str(_THIS_DIR) not in sys.path:
 
 from data_access.repository_factory import get_repositories, Repositories  # noqa: E402
 
-_current: Repositories | None = None
 _active_data_dir: Path | None = None
 _active_backend: str | None = None
 
+# Usuario activo: (context_file, transactions_file). Va en un ContextVar para
+# que las sesiones de Streamlit (un hilo cada una) no se pisen entre sí.
+_active_user: ContextVar[tuple] = ContextVar("ctx_user", default=(None, None))
+_cache: dict[tuple, Repositories] = {}
+
 
 def _get_repos() -> Repositories:
-    global _current, _active_data_dir, _active_backend
-    if _current is None:
-        _current = get_repositories(
+    """Devuelve el bundle del usuario activo, creándolo si hace falta."""
+    global _active_data_dir, _active_backend
+    user = _active_user.get()
+    repos = _cache.get(user)
+    if repos is None:
+        context_file, transactions_file = user
+        repos = get_repositories(
             backend=_active_backend,
             data_dir=_active_data_dir,
+            context_file=context_file,
+            transactions_file=transactions_file,
         )
-        _active_data_dir = _current.data_dir
-        _active_backend = _current.backend
-    return _current
+        _active_data_dir = repos.data_dir
+        _active_backend = repos.backend
+        _cache[user] = repos
+    return repos
 
 
 def _reset() -> None:
-    global _current
-    _current = None
+    _cache.clear()
 
 
 # ─── Configuración ───────────────────────────────────────────────
@@ -54,16 +66,22 @@ def set_backend(backend: str) -> None:
     _reset()
 
 
+def set_user(
+    context_file: Path | str | None = None,
+    transactions_file: Path | str | None = None,
+) -> None:
+    """Selecciona el usuario activo por sus archivos de datos.
+
+    Acepta las rutas de ``demo_users.json``. Sin argumentos vuelve al usuario
+    por defecto. Solo afecta al hilo actual y a este módulo.
+    """
+    user = (context_file, transactions_file)
+    _active_user.set(user)
+    _cache.pop(user, None)
+
+
 def get_backend() -> str:
     return _get_repos().backend
-
-
-# ─── Compatibilidad con código antiguo ──────────────────────────
-def __getattr__(name):
-    if name == "_CTX_PATH":
-        repo = _get_repos()
-        return repo.data_dir / "user_context.json"
-    raise AttributeError(name)
 
 
 # ─── Helpers de formato ─────────────────────────────────────────
