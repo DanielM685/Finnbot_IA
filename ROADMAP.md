@@ -27,7 +27,7 @@ Fuentes: `AGENTS.md` y `AUDIT.md` (2026-12-15). Cada bloque = 1 worktree = 1 ram
 
 ## Ola 0 — Higiene del repositorio
 
-### [ ] Bloque 1 — Higiene de repo y entorno
+### [x] Bloque 1 — Higiene de repo y entorno
 - **Worktree**: `wt-repo-hygiene`
 - **Agente**: OpenCode (tarea repetitiva, sin lógica)
 - **Archivos permitidos**:
@@ -35,9 +35,9 @@ Fuentes: `AGENTS.md` y `AUDIT.md` (2026-12-15). Cada bloque = 1 worktree = 1 ram
   - `.env.example` (nuevo, solo `GROQ_API_KEY=` vacío)
   - Índice de git: `git rm -r --cached .venv` y `git rm -r --cached --ignore-unmatched "**/__pycache__"` (no borra archivos del disco)
 - **Tareas**:
-  - [ ] Añadir `__pycache__/`, `*.pyc`, `.streamlit/` (secrets) a `.gitignore`.
-  - [ ] Desversionar `.venv/**` (11.296 archivos) y los `.pyc` (4.535).
-  - [ ] Crear `.env.example` sin clave real.
+  - [x] Añadir `__pycache__/`, `*.pyc`, `.streamlit/` (secrets) a `.gitignore`.
+  - [x] Desversionar `.venv/**` (11.296 archivos) y los `.pyc` (4.535).
+  - [x] Crear `.env.example` sin clave real.
 - **Verificación**: `git ls-files | Select-String "^\.venv/|__pycache__|\.pyc$"` no devuelve nada; `git status` limpio tras recrear el venv (`python -m venv .venv`); `python -m compileall -q src`.
 
 ---
