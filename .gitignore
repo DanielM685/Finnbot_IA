@@ -2,3 +2,7 @@
 venv
 .venv
 data/finnbot.db
+
+__pycache__/
+*.pyc
+.streamlit/
