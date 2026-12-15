@@ -10,8 +10,8 @@ flexibilidad y mantiene bajo el acoplamiento.
 
 from __future__ import annotations
 
-from datetime import date
-from typing import Iterable, Protocol, runtime_checkable
+from pathlib import Path
+from typing import Protocol, runtime_checkable
 
 
 # ─── Clase base opcional ─────────────────────────────────────────
@@ -32,6 +32,36 @@ class BaseRepository:
 
     def __init__(self, data_dir):
         self.data_dir = data_dir
+
+
+# ─── Archivos por usuario ───────────────────────────────────────
+def resolve_data_file(data_dir, filename) -> Path:
+    """Resuelve el archivo de datos de un usuario a una ruta absoluta.
+
+    Acepta un nombre ("user_context_carlos.json"), la forma usada en
+    `demo_users.json` ("data/user_context_carlos.json") o una ruta absoluta.
+    """
+    path = Path(filename)
+    if not path.is_absolute():
+        base = Path(data_dir)
+        if len(path.parts) > 1 and path.parts[0] == base.resolve().name:
+            path = base.resolve().parent / path
+        else:
+            path = base / path
+    return path.resolve()
+
+
+def user_key_for(data_dir, filename) -> str:
+    """Clave que identifica al usuario dueño de un archivo de datos.
+
+    Es la ruta del archivo relativa a `data_dir` (absoluta si está fuera),
+    así todas las formas de nombrar el mismo archivo dan la misma clave.
+    """
+    path = resolve_data_file(data_dir, filename)
+    try:
+        return path.relative_to(Path(data_dir).resolve()).as_posix()
+    except ValueError:
+        return path.as_posix()
 
 
 # ─── Repositorio de Transacciones ───────────────────────────────

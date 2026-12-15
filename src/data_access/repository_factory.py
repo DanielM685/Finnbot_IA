@@ -12,6 +12,13 @@ Uso:
     repos = get_repositories(backend="sqlite")
 
 Si se llama con `data_dir=None`, se usa `<raíz del proyecto>/data/`.
+
+Para trabajar con un usuario concreto:
+
+    repos = get_repositories(
+        context_file="data/user_context_carlos.json",
+        transactions_file="data/transactions_carlos.json",
+    )
 """
 
 from __future__ import annotations
@@ -25,6 +32,7 @@ from .base_repository import (
     ProductsRepository,
     TransactionsRepository,
     UserContextRepository,
+    resolve_data_file,
 )
 from .json_repositories import (
     JsonProductsRepository,
@@ -68,8 +76,14 @@ def get_backend_name() -> str:
 def get_repositories(
     backend: Optional[str] = None,
     data_dir: Optional[Path | str] = None,
+    context_file: Optional[Path | str] = None,
+    transactions_file: Optional[Path | str] = None,
 ) -> Repositories:
-    """Devuelve un bundle de repositorios listos para usar."""
+    """Devuelve un bundle de repositorios listos para usar.
+
+    `context_file` y `transactions_file` seleccionan el usuario; si se
+    omiten se usan `user_context.json` y `transactions.json`.
+    """
     backend = (backend or get_backend_name()).lower()
     if backend not in VALID_BACKENDS:
         backend = "json"
@@ -79,17 +93,26 @@ def get_repositories(
     data_dir = Path(data_dir)
     data_dir.mkdir(parents=True, exist_ok=True)
 
+    context_path = resolve_data_file(data_dir, context_file or "user_context.json")
+    transactions_path = resolve_data_file(
+        data_dir, transactions_file or "transactions.json"
+    )
+
     if backend == "sqlite":
         return Repositories(
-            transactions=SqliteTransactionsRepository(data_dir),
-            user_context=SqliteUserContextRepository(data_dir),
+            transactions=SqliteTransactionsRepository(
+                data_dir, json_filename=transactions_path
+            ),
+            user_context=SqliteUserContextRepository(
+                data_dir, json_filename=context_path
+            ),
             products=SqliteProductsRepository(data_dir),
             backend=backend,
             data_dir=data_dir,
         )
     return Repositories(
-        transactions=JsonTransactionsRepository(data_dir),
-        user_context=JsonUserContextRepository(data_dir),
+        transactions=JsonTransactionsRepository(data_dir, filename=transactions_path),
+        user_context=JsonUserContextRepository(data_dir, filename=context_path),
         products=JsonProductsRepository(data_dir),
         backend=backend,
         data_dir=data_dir,

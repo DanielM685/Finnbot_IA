@@ -11,13 +11,13 @@ import copy
 import json
 from datetime import date, timedelta
 from pathlib import Path
-from typing import Any
 
 from .base_repository import (
     BaseRepository,
     ProductsRepository,
     TransactionsRepository,
     UserContextRepository,
+    user_key_for,
 )
 from .cache import SimpleCache
 
@@ -60,7 +60,9 @@ class JsonTransactionsRepository(BaseRepository, TransactionsRepository):
                  cache_ttl: float = 30.0):
         super().__init__(data_dir)
         self._path = Path(data_dir) / filename
-        self._cache = SimpleCache(ttl_seconds=cache_ttl)
+        self._cache = SimpleCache(
+            ttl_seconds=cache_ttl, namespace=user_key_for(data_dir, self._path.resolve())
+        )
 
     def _load(self) -> list[dict]:
         return self._cache.get_or_set(
@@ -105,7 +107,6 @@ class JsonTransactionsRepository(BaseRepository, TransactionsRepository):
         ]
 
     def find_aprobadas_del_mes(self, year: int, month: int) -> list[dict]:
-        target = (year, month)
         return [
             t for t in self._load()
             if t.get("estado") == "aprobada"
@@ -128,10 +129,12 @@ class JsonUserContextRepository(BaseRepository, UserContextRepository):
                  cache_ttl: float = 30.0):
         super().__init__(data_dir)
         self._path = Path(data_dir) / filename
-        self._cache = SimpleCache(ttl_seconds=cache_ttl)
+        self._cache = SimpleCache(
+            ttl_seconds=cache_ttl, namespace=user_key_for(data_dir, self._path.resolve())
+        )
 
     def _key(self) -> str:
-        return f"context::{self._path}"
+        return "context"
 
     def invalidate(self) -> None:
         self._cache.invalidate(self._key())
