@@ -69,7 +69,7 @@ Fuentes: `AGENTS.md` y `AUDIT.md` (2026-12-15). Cada bloque = 1 worktree = 1 ram
 
 ## Ola 2 — Capa de compatibilidad
 
-### [ ] Bloque 3 — API histórica con usuario seleccionable
+### [x] Bloque 3 — API histórica con usuario seleccionable
 - **Worktree**: `wt-compat-layer`
 - **Agente**: Claude Code (arquitectura)
 - **Archivos permitidos**:
@@ -77,9 +77,9 @@ Fuentes: `AGENTS.md` y `AUDIT.md` (2026-12-15). Cada bloque = 1 worktree = 1 ram
   - `src/user_context.py`
   - `src/knowledge.py`
 - **Tareas**:
-  - [ ] Exponer `set_user(...)` / parámetro de archivo por usuario en `load_transactions`, `load_context`, etc., delegando en el contrato del bloque 2; mantener intactas las firmas históricas (`load_transactions`, `load_context`, `get_product_context`, `set_data_dir`, `set_backend`).
-  - [ ] Dejar de exponer `_TXN_PATH` / `_CTX_PATH` como constantes de solo lectura inertes (`transactions.py:76-81`), o hacerlas reflejar el usuario activo.
-  - [ ] Hacer que `knowledge.py` resuelva `data/products.json` y `data/employee_guide.json` desde `Path(__file__).parent.parent / "data"` (no CWD).
+  - [x] Exponer `set_user(...)` / parámetro de archivo por usuario en `load_transactions`, `load_context`, etc., delegando en el contrato del bloque 2; mantener intactas las firmas históricas (`load_transactions`, `load_context`, `get_product_context`, `set_data_dir`, `set_backend`).
+  - [x] Dejar de exponer `_TXN_PATH` / `_CTX_PATH` como constantes de solo lectura inertes (`transactions.py:76-81`), o hacerlas reflejar el usuario activo.
+  - [x] Hacer que `knowledge.py` resuelva `data/products.json` y `data/employee_guide.json` desde `Path(__file__).parent.parent / "data"` (no CWD).
 - **Verificación**: `python -m compileall -q src` y auto-checks `python src/transactions.py`, `python src/user_context.py`, `python src/knowledge.py`; prueba funcional: cambiar de usuario y comprobar que `load_context()` devuelve el perfil correcto.
 
 ---
