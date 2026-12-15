@@ -44,7 +44,7 @@ Fuentes: `AGENTS.md` y `AUDIT.md` (2026-12-15). Cada bloque = 1 worktree = 1 ram
 
 ## Ola 1 — Contratos de datos / backend
 
-### [ ] Bloque 2 — Capa `data_access` multiusuario
+### [x] Bloque 2 — Capa `data_access` multiusuario
 - **Worktree**: `wt-data-access`
 - **Agente**: Claude Code (arquitectura/BD)
 - **Archivos permitidos** (carpeta `src/data_access/` completa, nada fuera):
@@ -55,12 +55,12 @@ Fuentes: `AGENTS.md` y `AUDIT.md` (2026-12-15). Cada bloque = 1 worktree = 1 ram
   - `src/data_access/repository_factory.py`
   - `src/data_access/__init__.py` (solo si hace falta reexportar)
 - **Tareas**:
-  - [ ] Permitir seleccionar un archivo de contexto/transacciones por usuario en los repositorios JSON (parámetros `context_file` / `transactions_file` en `get_repositories(...)`), sin cambiar el esquema de `data/*.json`. Es el contrato que consumen los bloques 3 y 4.
-  - [ ] SQLite multiusuario: reemplazar `usuario ... CHECK (id = 1)` (`sqlite_repositories.py:217-227`) y las seeds para soportar los 3 perfiles de `demo_users.json`.
-  - [ ] Clave de caché (`cache.py`) incluye el usuario para no mezclar perfiles.
-  - [ ] Sustituir los 6 `except Exception:` desnudos (`sqlite_repositories.py:400,428,460,513,540,611`) por excepciones concretas + `logging`.
-  - [ ] Quitar imports sin uso: `base_repository.py:13` `date`, `:14` `Iterable`; `json_repositories.py:14` `Any`, `:108` `target`.
-  - [ ] Mantener compatibles los Protocols (API que consumen los agentes) y `DEFAULT_DATA_DIR`; la firma antigua de `get_repositories()` debe seguir funcionando.
+  - [x] Permitir seleccionar un archivo de contexto/transacciones por usuario en los repositorios JSON (parámetros `context_file` / `transactions_file` en `get_repositories(...)`), sin cambiar el esquema de `data/*.json`. Es el contrato que consumen los bloques 3 y 4.
+  - [x] SQLite multiusuario: reemplazar `usuario ... CHECK (id = 1)` (`sqlite_repositories.py:217-227`) y las seeds para soportar los 3 perfiles de `demo_users.json`.
+  - [x] Clave de caché (`cache.py`) incluye el usuario para no mezclar perfiles.
+  - [x] Sustituir los 6 `except Exception:` desnudos (`sqlite_repositories.py:400,428,460,513,540,611`) por excepciones concretas + `logging`.
+  - [x] Quitar imports sin uso: `base_repository.py:13` `date`, `:14` `Iterable`; `json_repositories.py:14` `Any`, `:108` `target`.
+  - [x] Mantener compatibles los Protocols (API que consumen los agentes) y `DEFAULT_DATA_DIR`; la firma antigua de `get_repositories()` debe seguir funcionando.
 - **Verificación**:
   - `python -m compileall -q src/data_access`
   - Smoke test funcional (PowerShell): para cada backend (`json`, `sqlite`) y cada usuario de `data/demo_users.json`, `load_transactions` devuelve 30 transacciones y el nombre de usuario correcto (p. ej. con `user_context_valentina.json` → Valentina, no "Laura Camila Ríos Herrera").
