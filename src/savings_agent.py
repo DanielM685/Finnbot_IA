@@ -1,20 +1,18 @@
 import os
 import sys
 import re
+from functools import lru_cache
 from pathlib import Path
 from dotenv import load_dotenv
 from langchain_groq import ChatGroq
 
 # ── Rutas ────────────────────────────────────────────────────────
-SRC_DIR  = Path(__file__).parent
-DATA_DIR = SRC_DIR.parent / "data"
+SRC_DIR = Path(__file__).parent
 
 sys.path.insert(0, str(SRC_DIR))
 
 import transactions as _txn_mod
 import user_context as _ctx_mod
-_txn_mod._TXN_PATH = DATA_DIR / "transactions.json"
-_ctx_mod._CTX_PATH = DATA_DIR / "user_context.json"
 
 from transactions import (
     load_transactions,
@@ -30,12 +28,21 @@ from knowledge import get_product_context
 load_dotenv()
 
 # ── LLM ──────────────────────────────────────────────────────────
-llm = ChatGroq(
-    model="llama-3.3-70b-versatile",
-    api_key=os.getenv("GROQ_API_KEY"),
-    temperature=0.3,
-    max_tokens=600,   # forzar concisión desde el modelo
-)
+@lru_cache(maxsize=1)
+def _get_llm() -> ChatGroq:
+    """Crea el cliente de Groq en el primer uso, no al importar el módulo."""
+    api_key = os.getenv("GROQ_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError(
+            "Falta la variable GROQ_API_KEY. Defínela en el archivo .env "
+            "o en el entorno antes de usar el asistente."
+        )
+    return ChatGroq(
+        model="llama-3.3-70b-versatile",
+        api_key=api_key,
+        temperature=0.3,
+        max_tokens=600,   # forzar concisión desde el modelo
+    )
 
 _fmt = lambda v: "$" + f"{float(v):,.0f}".replace(",", ".")
 
@@ -135,8 +142,9 @@ def _get_nombre() -> str:
 
 # ── Rutas dinámicas ───────────────────────────────────────────────
 def _set_rutas(ctx_path: str = None, txn_path: str = None):
-    _txn_mod._TXN_PATH = Path(txn_path) if txn_path else DATA_DIR / "transactions.json"
-    _ctx_mod._CTX_PATH = Path(ctx_path) if ctx_path else DATA_DIR / "user_context.json"
+    """Selecciona el usuario de la petición actual (vale por hilo)."""
+    _txn_mod.set_user(context_file=ctx_path, transactions_file=txn_path)
+    _ctx_mod.set_user(context_file=ctx_path, transactions_file=txn_path)
 
 
 # ── Limpiar formato ───────────────────────────────────────────────
@@ -197,7 +205,7 @@ REGLAS ESTRICTAS:
 - MÁXIMO 4 líneas por respuesta. Si necesitas más, usa viñetas cortas.
 - Usa los datos reales. NUNCA respondas con generalidades si tienes el número exacto.
 - Si alguien pregunta si puede comprar/ahorrar algo: calcula con los datos de VIABILIDAD y di SÍ o NO directamente, con el número que lo justifica.
-- Moneda siempre con $. Ejemplo: $3.200.000. Nunca sin el signo.
+- Moneda siempre con COP y sin el signo $. Ejemplo: 3.200.000 COP. Nunca sin COP.
 - Sin markdown, sin asteriscos, sin fórmulas. Solo texto plano.
 - Si el usuario pide un producto: dile si puede o no pagarlo con su situación actual antes de recomendarlo."""
 
@@ -206,10 +214,10 @@ REGLAS ESTRICTAS:
         messages.append(interaction)
     messages.append(("human", user_message))
 
-    response = llm.invoke(messages)
+    response = _get_llm().invoke(messages)
     texto = response.content
-    # Reemplazar backticks seguidos de números por $ 
-    import re
+    # Quitar $ y backticks, y añadir COP a los montos
     texto = texto.replace("$", "").replace("`", "")
-    texto = re.sub(r'\b(\d{1,3}(?:\.\d{3})+)\b', r'\1 COP', texto)
+    # El lookahead evita duplicar "COP" cuando el modelo ya lo escribió.
+    texto = re.sub(r'\b(\d{1,3}(?:\.\d{3})+)\b(?!\.\d|\s*COP\b)', r'\1 COP', texto)
     return texto
