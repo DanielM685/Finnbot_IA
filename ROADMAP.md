@@ -133,41 +133,41 @@ Fuentes: `AGENTS.md` y `AUDIT.md` (2026-12-15). Cada bloque = 1 worktree = 1 ram
 
 > Todas dependen de los bloques 3–5 en `main`. Cada página es un bloque independiente (un archivo cada uno).
 
-### [ ] Bloque 7 — Pantalla de inicio
+### [x] Bloque 7 — Pantalla de inicio
 - **Worktree**: `wt-ui-inicio`
 - **Agente**: OpenCode
 - **Archivos permitidos**: `src/inicio.py`
 - **Tareas**:
-  - [ ] Reemplazar el CSS duplicado por `ui.styles.inject_base_css()`.
-  - [ ] Ruta de `demo_users.json` (`inicio.py:184`) relativa a `__file__`, no al CWD.
-  - [ ] **No relajar** la guarda de `inicio.py:127-128`.
+  - [x] Reemplazar el CSS duplicado por `ui.styles.inject_base_css()`.
+  - [x] Ruta de `demo_users.json` (`inicio.py:184`) relativa a `__file__`, no al CWD.
+  - [x] **No relajar** la guarda de `inicio.py:127-128`.
 - **Verificación**: `python -m compileall -q src`; `streamlit run src/inicio.py` desde la raíz **y** desde otro directorio (`streamlit run <ruta>\src\inicio.py`): carga los 3 usuarios demo y el rol empleado.
 
-### [ ] Bloque 8 — Páginas de chat (FinnBot / Nova)
+### [x] Bloque 8 — Páginas de chat (FinnBot / Nova)
 - **Worktree**: `wt-ui-chats`
 - **Agente**: OpenCode
 - **Archivos permitidos**:
   - `src/pages/1_chatbot.py`
   - `src/pages/2_reportes.py`
 - **Tareas**:
-  - [ ] Corregir `st.switch_page("src/pages/inicio.py")` (`1_chatbot.py:111`, `2_reportes.py:103`) usando `ui.navigation`.
-  - [ ] Pasar el usuario demo seleccionado a los agentes con la API del bloque 3/4; mantener claves de historial por usuario (`historial_finnbot_{ctx_path}`, `lc_history_*`).
-  - [ ] Ruta de datos independiente del CWD (`1_chatbot.py:128`).
-  - [ ] Usar CSS compartido; no relajar las guardas (`1_chatbot.py:108-112`, `2_reportes.py:100-104`).
+  - [x] Corregir `st.switch_page("src/pages/inicio.py")` (`1_chatbot.py:111`, `2_reportes.py:103`) usando `ui.navigation`.
+  - [x] Pasar el usuario demo seleccionado a los agentes con la API del bloque 3/4; mantener claves de historial por usuario (`historial_finnbot_{ctx_path}`, `lc_history_*`).
+  - [x] Ruta de datos independiente del CWD (`1_chatbot.py:128`).
+  - [x] Usar CSS compartido; no relajar las guardas (`1_chatbot.py:108-112`, `2_reportes.py:100-104`).
 - **Verificación**: `python -m compileall -q src`; prueba funcional: sin sesión, el botón de volver a inicio navega sin `StreamlitAPIException`; con Valentina seleccionada, el chat saluda/usa datos de Valentina (coherente con el dashboard).
 
-### [ ] Bloque 9 — Dashboard de clientes y página de empleados
+### [x] Bloque 9 — Dashboard de clientes y página de empleados
 - **Worktree**: `wt-ui-clientes-empleados`
 - **Agente**: OpenCode
 - **Archivos permitidos**:
   - `src/pages/3_clientes.py`
   - `src/pages/4_empleados.py`
 - **Tareas**:
-  - [ ] Corregir `st.switch_page("../src/inicio.py")` (`3_clientes.py:16`, `4_empleados.py:133,138`).
-  - [ ] Rutas `data/...` (`3_clientes.py:20-21,130-139`) relativas a `__file__`.
-  - [ ] `4_empleados.py`: arreglar `sys.path` (`:6`, debe apuntar a `src/`), quitar import sin uso `load_context` (`:9`), factorizar el selector repetido tres veces (`:105-119`).
-  - [ ] Unificar formato de moneda del dashboard (`3_clientes.py:178-181`, hoy con coma) a `X COP` con separador de miles con punto, según la decisión del bloque 4.
-  - [ ] No relajar guardas (`3_clientes.py:13-17`, `4_empleados.py:130-134`).
+  - [x] Corregir `st.switch_page("../src/inicio.py")` (`3_clientes.py:16`, `4_empleados.py:133,138`).
+  - [x] Rutas `data/...` (`3_clientes.py:20-21,130-139`) relativas a `__file__`.
+  - [x] `4_empleados.py`: arreglar `sys.path` (`:6`, debe apuntar a `src/`), quitar import sin uso `load_context` (`:9`), factorizar el selector repetido tres veces (`:105-119`).
+  - [x] Unificar formato de moneda del dashboard (`3_clientes.py:178-181`, hoy con coma) a `X COP` con separador de miles con punto, según la decisión del bloque 4.
+  - [x] No relajar guardas (`3_clientes.py:13-17`, `4_empleados.py:130-134`).
 - **Verificación**: `python -m compileall -q src`; `streamlit run src/inicio.py`: botón de volver funciona desde ambas páginas, dashboard coincide con el chat para los 3 usuarios, empleado accede solo con rol `empleado`.
 
 ### [ ] Bloque 10 — Tests y linter
