@@ -1,44 +1,44 @@
 # AUDIT.md — FinnBot IA
 
 Fecha: 2026-12-15 · Alcance: configuración raíz + `src/` (sin `.venv`, sin inspeccionar datos de negocio).
-Verificación: `python -m compileall -q src` (Python 3.14.0), revisión estática y smoke test de `src/data_access`.
+Verificación: `python -m compileall -q src` (Python 3.14.0) y revisión estática de `src/`; el Bloque 10 añade el tooling de tests/linter (`python -m pytest -q tests`, `python -m ruff check src tests`).
 
 ## 1. Puntos de entrada y flujo principal
-- **CLI** — `python src/main.py`: muestra alertas (`user_context.load_context()`), selector FinnBot/Nova, REPL con `salir` y `cambiar` (reinicia historial).
+- **CLI** — `python src/main.py`: lee el backend de `FINNBOT_DATA_BACKEND` (`json` por defecto o `sqlite`), pide el usuario demo de `data/demo_users.json`, muestra sus alertas, permite elegir FinnBot/Nova y mantiene los comandos `salir`, `cambiar` y `usuario`/`usuarios` (este último reinicia el historial).
 - **Web** — `streamlit run src/inicio.py`: pantalla de rol → `pages/4_empleados.py` (empleado) o selección de 3 usuarios demo (`data/demo_users.json`) → `pages/3_clientes.py`.
-- **Páginas** — `3_clientes.py` (dashboard: métricas, salud financiera, alertas, productos, dona Altair), `1_chatbot.py` (FinnBot), `2_reportes.py` (Nova), `4_empleados.py` (ServiGuía).
-- **Flujo de datos** — página → `agent.py` / `savings_agent.py` / `employee_agent.py` → `transactions.py` + `user_context.py` + `knowledge.py` → `data_access.get_repositories()` → JSON (`data/`, default) o SQLite (`data/finnbot.db`).
-- **Prompt de FinnBot** (`agent.py:110-145`): perfil + alertas + resumen 30 días + historial completo + catálogo filtrado por la consulta.
+- **Páginas** — `3_clientes.py` (dashboard: métricas, salud financiera, alertas, productos, dona Altair), `1_chatbot.py` (FinnBot), `2_reportes.py` (Nova), `4_empleados.py` (ServiGuía). Todas usan `src/ui/` para CSS base, navegación y rutas de datos.
+- **Flujo de datos** — página/CLI → `agent.py` / `savings_agent.py` / `employee_agent.py` → `transactions.py` + `user_context.py` + `knowledge.py` → `data_access.get_repositories()` → JSON (`data/`, default) o SQLite multiusuario (`data/finnbot.db`). En cada turno, `_set_rutas` aplica `set_user(context_file=..., transactions_file=...)` en la capa de compatibilidad para respetar el usuario demo activo.
+- **Prompt de FinnBot** (`agent.py:118-153`): perfil + alertas + resumen 30 días + historial completo + catálogo filtrado por la consulta; formato monetario `X COP`.
 
 ## 2. Funcionalidades completas
-- CLI dual FinnBot/Nova con cambio de agente en caliente y alertas iniciales.
-- Selección de rol y de usuario demo; dashboard cliente con métricas, progreso de deuda/ahorro, tarjetas de productos y gráfico agrupable por categoría/canal/tipo/estado/ciudad.
-- Chat FinnBot, chat Nova y asistente interno de empleados (búsqueda por palabras clave en `data/employee_guide.json` + detección de intención plantilla/proceso/política).
-- Capa de datos con Repository + caché TTL y dos backends. Smoke test: `json` y `sqlite` devuelven 30 transacciones, 25 productos y el mismo usuario.
-- Historial de conversación aislado por usuario en `st.session_state` (`historial_*`, `lc_history_*`).
+- CLI dual FinnBot/Nova con cambio de agente en caliente, cambio de usuario demo y alertas iniciales; selección de backend por `FINNBOT_DATA_BACKEND`.
+- Selección de rol y de usuario demo; dashboard cliente con métricas, progreso de deuda/ahorro, tarjetas de productos, gráfico agrupable por categoría/canal/tipo/estado/ciudad y montos en formato `X COP` (`_fmt_cop`).
+- Chat FinnBot, chat Nova y asistente interno de empleados (búsqueda por palabras clave en `data/employee_guide.json` + detección de intención plantilla/proceso/política). La guía interna se cachea por `mtime` y se recarga si cambia el archivo.
+- Capa de datos con Repository + caché TTL y dos backends; SQLite es multiusuario (particionado por `user_key`, siembra inicial desde el JSON de cada perfil y migración de bases monousuario antiguas), por lo que soporta los 3 perfiles demo.
+- Historial de conversación aislado por usuario en `st.session_state` (`historial_*`, `lc_history_*`); los chats envían las rutas del usuario demo seleccionado a los agentes.
+- Los agentes importan sin `GROQ_API_KEY` y crean `ChatGroq` de forma perezosa mediante `_get_llm()`; sin clave, la invocación falla con un `RuntimeError` explícito.
 
-## 3. Flujos incompletos, botones muertos y TODO
-- **CRÍTICO — el chat ignora el usuario demo.** `agent.py:96-102` y `savings_agent.py:137-157` (`_set_rutas`) asignan `_TXN_PATH` / `_CTX_PATH`, pero `transactions.py` y `user_context.py` cargan vía repositorio con `data_dir` por defecto (`transactions.py:76-81` expone `_TXN_PATH` solo como lectura). Verificado: pidiendo `user_context_valentina.json` se obtiene "Laura Camila Ríos Herrera". El dashboard sí muestra a Valentina/Carlos → chat y dashboard se contradicen. Solución: `transactions.set_data_dir(...)` / repositorio por usuario (no existe hoy un mecanismo por archivo).
-- **Botones muertos de navegación** (`StreamlitAPIException: Could not find page`):
-  - `src/pages/1_chatbot.py:111` → `st.switch_page("src/pages/inicio.py")` (no existe; sería `inicio.py`).
-  - `src/pages/2_reportes.py:103` → misma ruta inválida.
-  - `src/pages/3_clientes.py:16` → `st.switch_page("../src/inicio.py")` (resuelve fuera de `src/`).
-  - `src/pages/4_empleados.py:133` y `:138` → misma ruta `../src/inicio.py`.
-- `src/app.py`: archivo vacío (2 bytes), entrada muerta.
-- `src/user_context.json`: copia huérfana (22 líneas) que ningún módulo lee; el contexto real vive en `data/`.
-- `src/pages/4_empleados.py:6` inserta `src/pages` en `sys.path` (no `src/`); solo funciona porque Streamlit añade el dir del script principal.
-- `PLAN_MEJORA.md` ejecutado a medias: la capa `data_access` existe y los 3 módulos delegan en ella, pero (a) los agentes no usan `set_data_dir`/`set_backend`, (b) no hay tests, (c) el backend SQLite es mono-usuario (`usuario` con `CHECK (id = 1)` en `sqlite_repositories.py:217-227`), así que no soporta los 3 perfiles demo.
-- Sin TODOs literales en `src/`, pero `FINNBOT_DATA_BACKEND` es la única palanca de configuración y no se expone en UI ni CLI.
+## 3. Hallazgos cerrados (bloques 1–9) y estado de flujos/TODO
+Sin flujos incompletos abiertos, botones muertos ni TODO literales en `src/` (la única coincidencia de `XXX` es el ejemplo de formato `X.XXX.XXX COP` en un prompt). Hallazgos del audit anterior marcados como resueltos:
 
-## 4. Deuda técnica crítica y estado de linter/compilación
-- **Compilación: OK.** `python -m compileall -q src` → 0 errores.
-- **No hay linter, tests ni build**: sin `pyproject.toml`, ruff, flake8, pytest ni CI. El único chequeo automatizable es `compileall`.
-- **Bloqueo de arranque**: no existe `.env` y `GROQ_API_KEY` no está en el entorno; `ChatGroq(api_key=None)` en `agent.py:33`, `savings_agent.py:33` y `employee_agent.py:16` impide importar los agentes.
-- **Entorno roto**: `.venv` es un venv Linux/WSL (`pyvenv.cfg`: `home = /usr/bin`) y no ejecuta en Windows; el Python 3.14 del sistema no tiene `langchain_groq` ni `streamlit` instalados. Hay que recrear el venv.
-- **Higiene de repo**: 11.296 archivos de `.venv/**` y 4.535 `__pycache__/*.pyc` están versionados (`.gitignore` solo cubre `.env`, `venv`, `.venv`, `data/finnbot.db`). Falta `__pycache__/`, `*.pyc`, `.streamlit/`.
-- **Imports/variables sin uso** (detectados con AST): `src/agent.py:3` `json`; `src/employee_agent.py:2` `sys`; `src/pages/4_empleados.py:9` `load_context`; `src/data_access/base_repository.py:13` `date`, `:14` `Iterable`; `src/data_access/json_repositories.py:14` `Any`, `:108` `target`. `import re` duplicado dentro de funciones: `agent.py:155`, `savings_agent.py:212`, `employee_agent.py:209`.
-- **Errores silenciados**: 6 `except Exception:` desnudos en `sqlite_repositories.py:400,428,460,513,540,611` (devuelven `False` sin log).
-- **Contradicción de formato monetario**: los prompts exigen `$X.XXX.XXX`, pero los agentes borran el `$` y añaden ` COP` (`agent.py:156-157`, `savings_agent.py:213-214`, `employee_agent.py:210-211`); el dashboard usa coma (`3_clientes.py:178-181`). Viola la convención documentada.
-- **Rendimiento**: `employee_agent.py:25-27` relee y parsea 51 KB de guía en cada mensaje (`_buscar_entradas`); `agent.py:44-70` reconstruye el historial completo en cada turno.
-- **Duplicación**: ~100 líneas de CSS idénticas en `inicio.py` y las 4 páginas; `4_empleados.py:105-119` repite el mismo selector tres veces.
-- **Rutas relativas al CWD**: `inicio.py:184` y `pages/1_chatbot.py:128`, `pages/3_clientes.py:20-21,130-139` abren `data/...`; cualquier ejecución fuera de la raíz falla.
+- **RESUELTO (Bloque 1) — Higiene de repo y entorno.** `.venv/**` y `__pycache__/*.pyc` ya no están versionados; `.gitignore` cubre `.env`, `venv`, `.venv`, `data/finnbot.db`, `__pycache__/`, `*.pyc` y `.streamlit/`; se añadió `.env.example` vacío. El `.venv` local de Linux/WSL ya no se distribuye en git.
+- **RESUELTO (Bloque 2) — `data_access` multiusuario.** SQLite reemplazó `usuario ... CHECK (id = 1)` por tablas particionadas por `user_key` (transacciones, usuario, productos, resumen, alertas y metadatos) con siembra desde el JSON de cada usuario; el catálogo de productos es común. `get_repositories(backend, data_dir, context_file, transactions_file)` selecciona usuario; la caché usa namespace por usuario; los 6 `except Exception:` de escritura en SQLite se sustituyeron por excepciones concretas + `logging`; se quitaron imports sin uso (`base_repository.py`, `json_repositories.py`) y se conservaron Protocols y `DEFAULT_DATA_DIR`.
+- **RESUELTO (Bloque 3) — Capa de compatibilidad.** `transactions.py` y `user_context.py` exponen `set_user(context_file=None, transactions_file=None)` con `ContextVar` por hilo/sesión y conservan la API histórica (`load_transactions`, `load_context`, `get_product_context`, `set_data_dir`, `set_backend`, ...). Desaparecieron las constantes inertes `_TXN_PATH`/`_CTX_PATH`; `knowledge.py` ancla `data/` a `Path(__file__)`, no al CWD.
+- **RESUELTO (Bloque 4) — Agentes.** `_set_rutas` ya funciona en cada turno (usa `set_user` en ambos módulos de compatibilidad; CLI y páginas pasan las rutas del usuario demo). El LLM es perezoso con `_get_llm()` (ya no existe el atributo `llm`); sin `GROQ_API_KEY` el import no falla. Los prompts piden `X COP` sin `$`, se limpiaron imports (`json`, `sys`, `re` internos) y se conservaron las reglas de negocio (cupo disponible, concisión, texto plano, confidencialidad de la guía). La guía interna se cachea en vez de releerse en cada mensaje.
+- **RESUELTO (Bloque 5) — UI compartida.** `src/ui/styles.py` (`inject_base_css()`), `src/ui/navigation.py` (`ir_a_inicio()`, `data_path()`) y `src/ui/__init__.py` centralizan el CSS base, la navegación y las rutas de datos; las 5 pantallas los usan y conservan solo sus estilos propios.
+- **RESUELTO (Bloque 6) — CLI y limpieza.** Se eliminaron `src/app.py` (vacío) y `src/user_context.json` (copia huérfana); `src/main.py` permite elegir backend vía `FINNBOT_DATA_BACKEND` y usuario demo al arrancar (y con `usuario`/`usuarios`), pasando `ctx_path`/`txn_path` a los agentes.
+- **RESUELTO (Bloque 7) — Inicio.** `src/inicio.py` usa `inject_base_css()` y `data_path("demo_users.json")` (independiente del CWD); mantiene la selección de rol, los 3 usuarios demo y la pantalla de empleado.
+- **RESUELTO (Bloque 8) — Páginas de chat.** `1_chatbot.py` y `2_reportes.py` usan `ir_a_inicio()` y `data_path()`, pasan el usuario demo a los agentes (`ctx_path`/`txn_path`), mantienen claves de historial por usuario y no relajan sus guardas.
+- **RESUELTO (Bloque 9) — Dashboard y empleados.** `3_clientes.py` y `4_empleados.py` navegan con `ir_a_inicio()`, resuelven datos con `data_path()`, `4_empleados.py` apunta `sys.path` a `src/`, quita `load_context` sin uso y factoriza el selector CSS repetido (`_css_fondo_inferior`); el dashboard formatea montos con `_fmt_cop` (`X COP`) y ambas páginas conservan sus guardas.
+- **RESUELTO (Bloques 1–9) — Rutas relativas al CWD.** Los accesos a `data/...` en CLI, agentes y páginas usan `Path(__file__)`, `DEFAULT_DATA_DIR` o `data_path()`; ejecutar desde otro directorio ya no rompe la carga de datos.
+- **RESUELTO (Bloque 4) — Arranque sin `GROQ_API_KEY`.** Importar los agentes no falla; el error explícito aparece al invocar si falta la clave. Los tests del Bloque 10 parchean `_get_llm()` y son offline.
+
+## 4. Deuda técnica vigente y estado de linter/compilación
+- **Compilación: OK.** `python -m compileall -q src` → 0 errores (Python 3.14.0).
+- **Tests y linter (Bloque 10).** Se añaden `requirements-dev.txt`, `pyproject.toml` (solo configuración de ruff/pytest) y `tests/`; verificación con `python -m pytest -q tests` y `python -m ruff check src tests`. Los tests no requieren `GROQ_API_KEY` porque parchean `_get_llm()`. No hay CI configurado en el repositorio.
+- **Limitación conocida — regex de post-procesado de `COP`.** Los tres agentes aplican el mismo post-procesado (`agent.py:163-165`, `savings_agent.py:220-222`, `employee_agent.py:230-232`): primero `texto.replace("$", "").replace("`", "")` y luego `re.sub(r'\b(\d{1,3}(?:\.\d{3})+)\b(?!\.\d|\s*COP\b)', r'\1 COP', texto)`. La regex añade ` COP` a cualquier secuencia de 1–3 dígitos seguida de uno o más grupos `.` + 3 dígitos, delimitada por `\b` y no seguida de `.`+dígito ni de `COP` (con espacios opcionales). No distingue montos de otros números: una cédula `1.234.567.890` se transforma en `1.234.567.890 COP` (y lo mismo aplica a cualquier identificador, teléfono u otro número con ese agrupamiento de miles).
+- **Formateadores internos de contexto.** `transactions.py:97-98`, `user_context.py:88-89`, `agent.py:47` y `savings_agent.py:47` aún anteponen `$` al formatear montos para los prompts; el post-procesado de los agentes elimina `$` en la respuesta final y el dashboard ya usa `X COP`. Conviene unificar `_fmt` con un helper común cuando se toque el formato.
+- **Configuración de backend.** `FINNBOT_DATA_BACKEND` es la única palanca para elegir JSON/SQLite: el CLI lo lee al iniciar y lo muestra, pero no hay selector interactivo en el CLI ni en la UI.
+- **Rendimiento.** `agent.py:51-77,155-158` incluye todas las transacciones del usuario y reconstruye el historial completo en cada turno; no hay paginación ni resumen incremental. La guía interna ya está cacheada.
+- **Excepciones amplias.** Quedan `except Exception:` en `agent.py:91,100`, `savings_agent.py:139`, `inicio.py:194` y `pages/3_clientes.py:162` (devuelven fallback o muestran error en UI, pero no loguean).
+- **Higiene residual.** `cloudflared-linux-amd64.deb` (~18 MB) sigue versionado en la raíz; el `.venv` y los `.pyc` ya no se versionan.
