@@ -179,7 +179,16 @@ while True:
             print("Sigues con el mismo usuario.")
         continue
 
-    response = agente_fn(user_input, history)
+    # Los agentes reaplican el usuario en cada turno: les pasamos sus rutas.
+    if usuario_actual:
+        response = agente_fn(
+            user_input,
+            history,
+            ctx_path=usuario_actual["archivo_contexto"],
+            txn_path=usuario_actual["archivo_transacciones"],
+        )
+    else:
+        response = agente_fn(user_input, history)
     print(f"\n{agente_nombre}: {response}")
 
     history.append(("human", user_input))
