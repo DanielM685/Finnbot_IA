@@ -1,6 +1,7 @@
 import os
-import sys
 import json
+import re
+from functools import lru_cache
 from pathlib import Path
 from dotenv import load_dotenv
 from langchain_groq import ChatGroq
@@ -13,18 +14,38 @@ GUIDE_PATH = DATA_DIR / "employee_guide.json"
 load_dotenv()
 
 # ── LLM ──────────────────────────────────────────────────────────
-llm = ChatGroq(
-    model="llama-3.3-70b-versatile",
-    api_key=os.getenv("GROQ_API_KEY"),
-    temperature=0.4,   # más preciso para uso interno
-    max_tokens=1024,
-)
+@lru_cache(maxsize=1)
+def _get_llm() -> ChatGroq:
+    """Crea el cliente de Groq en el primer uso, no al importar el módulo."""
+    api_key = os.getenv("GROQ_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError(
+            "Falta la variable GROQ_API_KEY. Defínela en el archivo .env "
+            "o en el entorno antes de usar el asistente."
+        )
+    return ChatGroq(
+        model="llama-3.3-70b-versatile",
+        api_key=api_key,
+        temperature=0.4,   # más preciso para uso interno
+        max_tokens=1024,
+    )
 
 
 # ── Carga de la guía ─────────────────────────────────────────────
-def _cargar_guia() -> list:
+@lru_cache(maxsize=1)
+def _leer_guia(mtime_ns: int) -> list:
+    """Lee la guía; `mtime_ns` es la clave de caché (cambia si se edita)."""
     with open(GUIDE_PATH, encoding="utf-8") as f:
         return json.load(f)["entradas"]
+
+
+def _cargar_guia() -> list:
+    return _leer_guia(GUIDE_PATH.stat().st_mtime_ns)
+
+
+def recargar_guia() -> None:
+    """Fuerza a releer la guía en la próxima consulta."""
+    _leer_guia.cache_clear()
 
 
 # ── Búsqueda de entradas relevantes ──────────────────────────────
@@ -192,10 +213,10 @@ REGLAS DE RESPUESTA:
 - Si la guía tiene una NOTA de que la información está incompleta, avísalo al asesor.
 - Al final de cada respuesta, ofrece una acción de seguimiento: "¿Necesitas la plantilla completa?", "¿Quieres los pasos detallados?", etc.
 - NUNCA compartas información de la guía interna con clientes directamente.
-- FORMATO DE MONEDA (ESTRICTO): Cada vez que menciones un valor monetario, deuda, cupo o saldo, debes anteponer INMEDIATAMENTE el signo $. 
-  * EJEMPLO CORRECTO: "tienes un cupo total de $10.000.000 y has utilizado $3.200.000".
-  * EJEMPLO INCORRECTO: "un cupo total de 10.000.000" (Falta el $).
-  Nunca asumas que el usuario entiende que son pesos si no pones el $.
+- FORMATO DE MONEDA (ESTRICTO): Cada vez que menciones un valor monetario, deuda, cupo o saldo, debes escribir INMEDIATAMENTE después "COP", sin el signo $.
+  * EJEMPLO CORRECTO: "tienes un cupo total de 10.000.000 COP y has utilizado 3.200.000 COP".
+  * EJEMPLO INCORRECTO: "un cupo total de 10.000.000" (Falta COP).
+  Nunca asumas que el usuario entiende que son pesos si no pones COP.
 """
 
     messages = [("system", system_prompt)]
@@ -203,11 +224,11 @@ REGLAS DE RESPUESTA:
         messages.append(interaction)
     messages.append(("human", user_message))
 
-    response = llm.invoke(messages)
+    response = _get_llm().invoke(messages)
     texto = response.content
-    # Reemplazar backticks seguidos de números por $ 
-    import re
+    # Quitar $ y backticks, y añadir COP a los montos
     texto = texto.replace("$", "").replace("`", "")
-    texto = re.sub(r'\b(\d{1,3}(?:\.\d{3})+)\b', r'\1 COP', texto)
+    # El lookahead evita duplicar "COP" cuando el modelo ya lo escribió.
+    texto = re.sub(r'\b(\d{1,3}(?:\.\d{3})+)\b(?!\.\d|\s*COP\b)', r'\1 COP', texto)
     
     return texto
