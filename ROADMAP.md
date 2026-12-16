@@ -8,7 +8,7 @@ Fuentes: `AGENTS.md` y `AUDIT.md` (2026-12-15). Cada bloque = 1 worktree = 1 ram
 2. **Sin solapes**: ningún archivo aparece en dos bloques. `AGENTS.md` y `AUDIT.md` solo los toca el bloque 10.
 3. **Olas**: los bloques de una misma ola corren en paralelo; una ola arranca cuando la anterior está fusionada en `main`. Marcar `[x]` en `main` al fusionar.
 4. **Verificación mínima en todos los bloques**: `python -m compileall -q src` sin errores (no hay lint/tests configurados hasta el bloque 7; no inventar otros comandos).
-5. **Zonas protegidas** (AGENTS.md): no cambiar el esquema de `data/*.json`, no relajar las guardas de acceso por rol, no commitear `.env`. Los prompts de sistema solo se editan en el bloque 3.
+5. **Zonas protegidas** (AGENTS.md): no cambiar el esquema de `data/*.json`, no relajar las guardas de acceso por rol, no commitear `.env`. Los prompts de sistema solo se editan en el bloque 4.
 6. Crear worktrees desde la raíz: `git worktree add ../Finnbot_IA-<nombre> -b <nombre> main`.
 7. Ejecutar siempre desde la raíz del worktree (`data/...` se resuelve contra el CWD hasta que se cierre el bloque 5/6).
 
