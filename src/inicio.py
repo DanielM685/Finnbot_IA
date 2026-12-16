@@ -1,5 +1,15 @@
 import streamlit as st
 import json
+import sys
+from pathlib import Path
+
+# Asegurar que src/ esté en sys.path (raíz de imports del proyecto)
+SRC_DIR = Path(__file__).resolve().parent
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from ui.styles import inject_base_css
+from ui.navigation import data_path
 
 # ── Configuración ─────────────────────────────────────────────────
 st.set_page_config(
@@ -9,17 +19,17 @@ st.set_page_config(
 )
 
 # ── Estilos ───────────────────────────────────────────────────────
+# CSS común compartido (fuentes, fondos, tipografía base, hr)
+inject_base_css()
+
+# CSS propio de la pantalla de inicio. Debe ir DESPUÉS de inject_base_css()
+# para sobrescribir el fondo del header (#0B1120) y el padding de
+# block-container (3rem 2rem), que difieren del CSS compartido.
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap');
-
-/* Fondo general */
-[data-testid="stAppViewContainer"] { background: #0B1120 !important; }
+/* Fondo general (sobrescritura propia de inicio) */
 [data-testid="stHeader"] { background: #0B1120 !important; border-bottom: 1px solid #2a3a52; }
 [data-testid="block-container"] { background: #0B1120; padding: 3rem 2rem; }
-
-/* Tipografía base */
-html, body, [class*="css"] { font-family: 'DM Sans', sans-serif !important; color: #E8EDF5 !important; }
 
 /* Títulos custom */
 .big-title {
@@ -113,9 +123,6 @@ html, body, [class*="css"] { font-family: 'DM Sans', sans-serif !important; colo
 .user-name  { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 15px; color: #E8EDF5; }
 .user-desc  { font-size: 12.5px; color: #7A90AA; margin-top: 4px; line-height: 1.4; }
 
-/* Divider */
-hr { border-color: #2a3a52 !important; }
-
 /* Caption */
 [data-testid="stCaptionContainer"] { color: #4A5F78 !important; text-align: center; font-size: 12px !important; }
 </style>
@@ -181,7 +188,7 @@ elif st.session_state.pantalla == "seleccion_demo":
 
     # Cargar usuarios demo
     try:
-        with open("data/demo_users.json", encoding="utf-8") as f:
+        with open(data_path("demo_users.json"), encoding="utf-8") as f:
             demo_data = json.load(f)
         usuarios = demo_data["usuarios"]
     except Exception as e:
