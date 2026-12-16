@@ -170,7 +170,7 @@ Fuentes: `AGENTS.md` y `AUDIT.md` (2026-12-15). Cada bloque = 1 worktree = 1 ram
   - [x] No relajar guardas (`3_clientes.py:13-17`, `4_empleados.py:130-134`).
 - **Verificación**: `python -m compileall -q src`; `streamlit run src/inicio.py`: botón de volver funciona desde ambas páginas, dashboard coincide con el chat para los 3 usuarios, empleado accede solo con rol `empleado`.
 
-### [ ] Bloque 10 — Tests y linter
+### [x] Bloque 10 — Tests y linter
 - **Worktree**: `wt-tests-lint`
 - **Agente**: Claude Code (contratos de datos/seguridad)
 - **Archivos permitidos** (solo archivos **nuevos**; no tocar `requirements.txt`):
@@ -186,7 +186,7 @@ Fuentes: `AGENTS.md` y `AUDIT.md` (2026-12-15). Cada bloque = 1 worktree = 1 ram
 
 ## Ola 5 — Documentación
 
-### [ ] Bloque 11 — Actualizar AGENTS.md y AUDIT.md
+### [x] Bloque 11 — Actualizar AGENTS.md y AUDIT.md
 - **Worktree**: `wt-docs`
 - **Agente**: OpenCode
 - **Archivos permitidos**:
@@ -194,9 +194,9 @@ Fuentes: `AGENTS.md` y `AUDIT.md` (2026-12-15). Cada bloque = 1 worktree = 1 ram
   - `AUDIT.md`
   - `ROADMAP.md` (solo para marcar casillas)
 - **Tareas**:
-  - [ ] AGENTS.md: añadir comandos reales de verificación (pytest/ruff del bloque 10), la convención de montos `X COP` (reemplaza la de `$X.XXX.XXX`, bloque 4), el módulo `src/ui/` y la nueva API de usuario por parámetro; retirar de "Deuda conocida" lo resuelto (`_set_rutas`, `st.switch_page`).
-  - [ ] AUDIT.md: marcar como resueltos los hallazgos cerrados y dejar solo la deuda vigente.
-  - [ ] `CLAUDE.md` no se toca (solo importa `AGENTS.md`).
+  - [x] AGENTS.md: añadir comandos reales de verificación (pytest/ruff del bloque 10), la convención de montos `X COP` (reemplaza la de `$X.XXX.XXX`, bloque 4), el módulo `src/ui/` y la nueva API de usuario por parámetro; retirar de "Deuda conocida" lo resuelto (`_set_rutas`, `st.switch_page`).
+  - [x] AUDIT.md: marcar como resueltos los hallazgos cerrados y dejar solo la deuda vigente.
+  - [x] `CLAUDE.md` no se toca (solo importa `AGENTS.md`).
 - **Verificación**: revisión manual de que cada comando citado en AGENTS.md se ejecuta sin error desde la raíz; `python -m compileall -q src`.
 
 ---
