@@ -1,0 +1,29 @@
+﻿[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = [".venv", "data"]
+
+[tool.ruff.lint]
+select = ["E", "F"]
+
+[tool.ruff.lint.per-file-ignores]
+# Legacy modules keep Spanish copy and long prompt/context strings; line-length
+# cleanup is out of scope for this test/lint setup block.
+"src/agent.py" = ["E402", "E501", "E731"]
+"src/savings_agent.py" = ["E402", "E501", "E731", "F841"]
+"src/employee_agent.py" = ["E501"]
+"src/knowledge.py" = ["E402", "E501"]
+"src/transactions.py" = ["E402", "E501", "F841"]
+"src/user_context.py" = ["E402", "E501"]
+"src/data_access/sqlite_repositories.py" = ["E501"]
+# Streamlit entry/pages and CLI use sys.path bootstrapping and legacy formatting;
+# fixing them is outside this block's scope.
+"src/inicio.py" = ["E402", "E501", "F541"]
+"src/main.py" = ["E501", "F541"]
+"src/pages/*.py" = ["E402", "E501", "E701"]
+"src/ui/*.py" = ["E501"]
