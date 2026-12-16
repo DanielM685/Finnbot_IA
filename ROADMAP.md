@@ -86,7 +86,7 @@ Fuentes: `AGENTS.md` y `AUDIT.md` (2026-12-15). Cada bloque = 1 worktree = 1 ram
 
 ## Ola 3 — Agentes, UI compartida, CLI (en paralelo)
 
-### [ ] Bloque 4 — Agentes de IA
+### [x] Bloque 4 — Agentes de IA
 - **Worktree**: `wt-agents`
 - **Agente**: Claude Code (seguridad/negocio/prompts)
 - **Archivos permitidos**:
@@ -94,15 +94,15 @@ Fuentes: `AGENTS.md` y `AUDIT.md` (2026-12-15). Cada bloque = 1 worktree = 1 ram
   - `src/savings_agent.py`
   - `src/employee_agent.py`
 - **Tareas**:
-  - [ ] **CRÍTICO**: reparar `_set_rutas` (`agent.py:96-102`, `savings_agent.py:137-157`) para usar el contrato del bloque 3; el chat debe respetar el usuario demo seleccionado.
-  - [ ] Crear `ChatGroq` de forma perezosa con error claro si falta `GROQ_API_KEY` (hoy `ChatGroq(api_key=None)` en `agent.py:33`, `savings_agent.py:33`, `employee_agent.py:16` rompe el import). No imprimir ni loguear la clave.
-  - [ ] Formato monetario **decidido: `X COP`** (sin `$`, separador de miles con punto, p. ej. `3.200.000 COP`). Mantener el post-procesado actual (`agent.py:156-157`, `savings_agent.py:213-214`, `employee_agent.py:210-211`) y alinear los prompts (`agent.py:110-145`, `savings_agent.py:184-202`, `employee_agent.py:173-199`) para que pidan `COP` en vez de `$X.XXX.XXX`. Anotar en el PR que el bloque 11 debe actualizar la convención de montos en AGENTS.md.
-  - [ ] Cachear la guía interna (`employee_agent.py:25-27`) en vez de releer 51 KB por mensaje.
-  - [ ] Limpieza: quitar `import json` (`agent.py:3`), `import sys` (`employee_agent.py:2`); mover los `import re` internos (`agent.py:155`, `savings_agent.py:212`, `employee_agent.py:209`) al tope.
-  - [ ] Conservar sin cambios las reglas de negocio de los prompts (cupo disponible = `cupo_total - saldo_actual`, concisión, texto plano sin markdown, confidencialidad de la guía).
+  - [x] **CRÍTICO**: reparar `_set_rutas` (`agent.py:96-102`, `savings_agent.py:137-157`) para usar el contrato del bloque 3; el chat debe respetar el usuario demo seleccionado.
+  - [x] Crear `ChatGroq` de forma perezosa con error claro si falta `GROQ_API_KEY` (hoy `ChatGroq(api_key=None)` en `agent.py:33`, `savings_agent.py:33`, `employee_agent.py:16` rompe el import). No imprimir ni loguear la clave.
+  - [x] Formato monetario **decidido: `X COP`** (sin `$`, separador de miles con punto, p. ej. `3.200.000 COP`). Mantener el post-procesado actual (`agent.py:156-157`, `savings_agent.py:213-214`, `employee_agent.py:210-211`) y alinear los prompts (`agent.py:110-145`, `savings_agent.py:184-202`, `employee_agent.py:173-199`) para que pidan `COP` en vez de `$X.XXX.XXX`. Anotar en el PR que el bloque 11 debe actualizar la convención de montos en AGENTS.md.
+  - [x] Cachear la guía interna (`employee_agent.py:25-27`) en vez de releer 51 KB por mensaje.
+  - [x] Limpieza: quitar `import json` (`agent.py:3`), `import sys` (`employee_agent.py:2`); mover los `import re` internos (`agent.py:155`, `savings_agent.py:212`, `employee_agent.py:209`) al tope.
+  - [x] Conservar sin cambios las reglas de negocio de los prompts (cupo disponible = `cupo_total - saldo_actual`, concisión, texto plano sin markdown, confidencialidad de la guía).
 - **Verificación**: `python -m compileall -q src`; con `.env` válido, prueba funcional por CLI: seleccionar `user_context_valentina.json` y preguntar "¿cómo me llamo?" → responde con Valentina. Sin `GROQ_API_KEY`, el import no revienta y el error es explícito al invocar.
 
-### [ ] Bloque 5 — Módulo compartido de UI (CSS + navegación)
+### [x] Bloque 5 — Módulo compartido de UI (CSS + navegación)
 - **Worktree**: `wt-ui-shared`
 - **Agente**: OpenCode (UI/tareas repetitivas)
 - **Archivos permitidos** (solo archivos **nuevos**):
@@ -110,12 +110,12 @@ Fuentes: `AGENTS.md` y `AUDIT.md` (2026-12-15). Cada bloque = 1 worktree = 1 ram
   - `src/ui/styles.py` (CSS común extraído de `inicio.py` y las 4 páginas, ~100 líneas duplicadas)
   - `src/ui/navigation.py` (helper `ir_a_inicio()` con ruta válida de `st.switch_page` relativa al script principal `inicio.py`, y helper para rutas de datos basadas en `Path(__file__).parent.parent / "data"`)
 - **Tareas**:
-  - [ ] Extraer el bloque `<style>` común a `styles.py` con función `inject_base_css()`; los estilos propios de cada página se quedan en su página.
-  - [ ] Implementar el helper de navegación y de rutas de datos que usarán los bloques 7, 8 y 9.
-  - [ ] No editar ninguna página aquí (evita colisiones).
+  - [x] Extraer el bloque `<style>` común a `styles.py` con función `inject_base_css()`; los estilos propios de cada página se quedan en su página.
+  - [x] Implementar el helper de navegación y de rutas de datos que usarán los bloques 7, 8 y 9.
+  - [x] No editar ninguna página aquí (evita colisiones).
 - **Verificación**: `python -m compileall -q src/ui`; `python -c "import sys; sys.path.insert(0,'src'); import ui.styles, ui.navigation"`.
 
-### [ ] Bloque 6 — CLI y limpieza de archivos muertos
+### [x] Bloque 6 — CLI y limpieza de archivos muertos
 - **Worktree**: `wt-cli-cleanup`
 - **Agente**: OpenCode (tarea repetitiva)
 - **Archivos permitidos**:
@@ -123,8 +123,8 @@ Fuentes: `AGENTS.md` y `AUDIT.md` (2026-12-15). Cada bloque = 1 worktree = 1 ram
   - `src/app.py` (eliminar: archivo vacío)
   - `src/user_context.json` (eliminar: copia huérfana)
 - **Tareas**:
-  - [ ] Eliminar `src/app.py` y `src/user_context.json` tras comprobar con `Grep` que nada los importa/lee.
-  - [ ] En `main.py`: permitir elegir backend (`FINNBOT_DATA_BACKEND`) y usuario demo en el CLI usando la API del bloque 3; mantener `salir` / `cambiar` y la alerta inicial.
+  - [x] Eliminar `src/app.py` y `src/user_context.json` tras comprobar con `Grep` que nada los importa/lee.
+  - [x] En `main.py`: permitir elegir backend (`FINNBOT_DATA_BACKEND`) y usuario demo en el CLI usando la API del bloque 3; mantener `salir` / `cambiar` y la alerta inicial.
 - **Verificación**: `python -m compileall -q src`; `Grep "app.py|user_context.json"` sin referencias vivas; ejecución manual `python src/main.py` (FinnBot y Nova arrancan y responden).
 
 ---
